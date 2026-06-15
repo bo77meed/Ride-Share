@@ -1,0 +1,129 @@
+@model RideShare.Models.Ride
+@{
+    ViewData["Title"] = $"Demandes pour {Model.Origin} - {Model.Destination}";
+}
+
+<div class="mb-4">
+    <h2><i class="bi bi-list-check"></i> Demandes de réservation</h2>
+    <p class="text-muted">
+        @Model.Origin <i class="bi bi-arrow-right"></i> @Model.Destination - 
+        @Model.DepartureTime.ToString("dd/MM/yyyy à HH:mm")
+    </p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">Places disponibles</h6>
+                <h3 class="mb-0">@Model.SeatsAvailable / @Model.TotalSeats</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">En attente</h6>
+                <h3 class="mb-0 text-warning">@Model.Bookings.Count(b => b.Status == RideShare.Models.BookingStatus.Pending)</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted">Acceptées</h6>
+                <h3 class="mb-0 text-success">@Model.Bookings.Count(b => b.Status == RideShare.Models.BookingStatus.Accepted)</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Bookings != null && Model.Bookings.Any())
+{
+    @foreach (var booking in Model.Bookings.OrderByDescending(b => b.CreatedAt))
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        <div class="d-flex align-items-center mb-2">
+                            <img src="@(string.IsNullOrEmpty(booking.Passenger.Avatar) ? "/images/default-avatar.png" : booking.Passenger.Avatar)" 
+                                 alt="@booking.Passenger.FullName" 
+                                 class="rounded-circle me-3" 
+                                 style="width: 50px; height: 50px; object-fit: cover;" />
+                            <div>
+                                <h5 class="mb-0">@booking.Passenger.FullName</h5>
+                                <small class="text-muted">
+                                    @booking.Passenger.RidesTaken trajet(s) effectué(s)
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <p class="mb-2">
+                            <i class="bi bi-people"></i> <strong>@booking.Seats</strong> place(s) demandée(s)
+                        </p>
+                        
+                        @if (!string.IsNullOrEmpty(booking.Message))
+                        {
+                            <div class="alert alert-light mb-2">
+                                <small><i class="bi bi-chat-quote"></i> "@booking.Message"</small>
+                            </div>
+                        }
+                        
+                        <small class="text-muted">
+                            <i class="bi bi-clock"></i> Demande faite le @booking.CreatedAt.ToString("dd/MM/yyyy à HH:mm")
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-2 text-center">
+                        @switch (booking.Status)
+                        {
+                            case RideShare.Models.BookingStatus.Pending:
+                                <span class="badge bg-warning fs-6">En attente</span>
+                                break;
+                            case RideShare.Models.BookingStatus.Accepted:
+                                <span class="badge bg-success fs-6">Acceptée</span>
+                                break;
+                            case RideShare.Models.BookingStatus.Declined:
+                                <span class="badge bg-danger fs-6">Refusée</span>
+                                break;
+                            case RideShare.Models.BookingStatus.Cancelled:
+                                <span class="badge bg-secondary fs-6">Annulée</span>
+                                break;
+                        }
+                    </div>
+                    
+                    <div class="col-md-3 text-end">
+                        @if (booking.Status == RideShare.Models.BookingStatus.Pending)
+                        {
+                            <form asp-controller="Booking" asp-action="Accept" method="post" class="d-inline mb-2">
+                                <input type="hidden" name="id" value="@booking.Id" />
+                                <button type="submit" class="btn btn-success w-100 mb-2">
+                                    <i class="bi bi-check-circle"></i> Accepter
+                                </button>
+                            </form>
+                            <form asp-controller="Booking" asp-action="Decline" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@booking.Id" />
+                                <button type="submit" class="btn btn-danger w-100" onclick="return confirm('Voulez-vous vraiment refuser cette demande ?')">
+                                    <i class="bi bi-x-circle"></i> Refuser
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i> Aucune demande de réservation pour ce trajet.
+    </div>
+}
+
+<div class="mt-4">
+    <a asp-action="MyRides" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à mes trajets
+    </a>
+</div>

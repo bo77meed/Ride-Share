@@ -1,0 +1,135 @@
+@model IEnumerable<RideShare.Models.Notification>
+@{
+    ViewData["Title"] = "Toutes mes notifications";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-bell-fill"></i> Mes Notifications</h2>
+                @if (Model.Any(n => !n.IsRead))
+                {
+                    <button type="button" class="btn btn-primary" onclick="markAllAsReadAndReload()">
+                        <i class="bi bi-check-all"></i> Tout marquer comme lu
+                    </button>
+                }
+            </div>
+
+            @if (Model != null && Model.Any())
+            {
+                <div class="list-group">
+                    @foreach (var notification in Model)
+                    {
+                        <div class="list-group-item @(notification.IsRead ? "" : "list-group-item-primary")" 
+                             style="cursor: pointer;"
+                             onclick="markAsReadAndRedirect(@notification.Id, '@(notification.RideId.HasValue ? Url.Action("Details", "Ride", new { id = notification.RideId }) : notification.BookingId.HasValue ? Url.Action("MyBookings", "Booking") : "#")')">
+                            <div class="d-flex w-100 justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-2">
+                                        @switch (notification.Type)
+                                        {
+                                            case RideShare.Models.NotificationType.RideRequest:
+                                                <i class="bi bi-person-plus-fill text-info fs-4 me-3"></i>
+                                                break;
+                                            case RideShare.Models.NotificationType.RequestAccepted:
+                                                <i class="bi bi-check-circle-fill text-success fs-4 me-3"></i>
+                                                break;
+                                            case RideShare.Models.NotificationType.RequestDeclined:
+                                                <i class="bi bi-x-circle-fill text-danger fs-4 me-3"></i>
+                                                break;
+                                            case RideShare.Models.NotificationType.BookingCancelled:
+                                                <i class="bi bi-x-octagon-fill text-warning fs-4 me-3"></i>
+                                                break;
+                                            case RideShare.Models.NotificationType.RideCancelled:
+                                                <i class="bi bi-exclamation-triangle-fill text-danger fs-4 me-3"></i>
+                                                break;
+                                            case RideShare.Models.NotificationType.NewReview:
+                                                <i class="bi bi-star-fill text-warning fs-4 me-3"></i>
+                                                break;
+                                            default:
+                                                <i class="bi bi-info-circle-fill text-primary fs-4 me-3"></i>
+                                                break;
+                                        }
+                                        <h5 class="mb-0">@notification.Title</h5>
+                                    </div>
+                                    <p class="mb-2">@notification.Message</p>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock"></i> @GetFormattedDate(notification.CreatedAt)
+                                    </small>
+                                </div>
+                                <div class="ms-3">
+                                    @if (!notification.IsRead)
+                                    {
+                                        <span class="badge bg-primary">Nouveau</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash display-1 text-muted"></i>
+                    <h4 class="mt-3 text-muted">Aucune notification</h4>
+                    <p class="text-muted">Vous n'avez pas encore de notifications</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@functions {
+    private string GetFormattedDate(DateTime dateTime)
+    {
+        var timeSpan = DateTime.UtcNow - dateTime;
+        
+        if (timeSpan.TotalMinutes < 1)
+            return "À l'instant";
+        if (timeSpan.TotalMinutes < 60)
+            return $"Il y a {(int)timeSpan.TotalMinutes} minute{((int)timeSpan.TotalMinutes > 1 ? "s" : "")}";
+        if (timeSpan.TotalHours < 24)
+            return $"Il y a {(int)timeSpan.TotalHours} heure{((int)timeSpan.TotalHours > 1 ? "s" : "")}";
+        if (timeSpan.TotalDays < 7)
+            return $"Il y a {(int)timeSpan.TotalDays} jour{((int)timeSpan.TotalDays > 1 ? "s" : "")}";
+        
+        return dateTime.ToString("dd/MM/yyyy à HH:mm");
+    }
+}
+
+@section Scripts {
+    <script>
+        function markAsReadAndRedirect(notificationId, redirectUrl) {
+            fetch('@Url.Action("MarkAsRead", "Notification")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ id: notificationId })
+            })
+            .then(() => {
+                if (redirectUrl && redirectUrl !== '#') {
+                    window.location.href = redirectUrl;
+                } else {
+                    location.reload();
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+        }
+
+        function markAllAsReadAndReload() {
+            fetch('@Url.Action("MarkAllAsRead", "Notification")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(() => {
+                location.reload();
+            })
+            .catch(error => console.error('Erreur:', error));
+        }
+    </script>
+}

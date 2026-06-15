@@ -1,0 +1,88 @@
+@model IEnumerable<RideShare.Models.Booking>
+@{
+    ViewData["Title"] = "Mes réservations";
+}
+
+<div class="mb-4">
+    <h2><i class="bi bi-ticket-fill"></i> Mes réservations</h2>
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <div class="row">
+        @foreach (var booking in Model)
+        {
+            <div class="col-12 mb-3">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h5 class="mb-2">
+                                    @booking.Ride.Origin <i class="bi bi-arrow-right"></i> @booking.Ride.Destination
+                                </h5>
+                                <p class="text-muted mb-1">
+                                    <i class="bi bi-calendar"></i> @booking.Ride.DepartureTime.ToString("dd/MM/yyyy à HH:mm")
+                                </p>
+                                <p class="text-muted mb-1">
+                                    <i class="bi bi-person"></i> Chauffeur: @booking.Ride.Driver.FullName
+                                </p>
+                                <p class="mb-0">
+                                    <i class="bi bi-people"></i> @booking.Seats place(s) réservée(s)
+                                </p>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <h4 class="text-primary mb-1">@((booking.Ride.Price * booking.Seats).ToString("C"))</h4>
+                                @switch (booking.Status)
+                                {
+                                    case RideShare.Models.BookingStatus.Pending:
+                                        <span class="badge bg-warning">En attente</span>
+                                        break;
+                                    case RideShare.Models.BookingStatus.Accepted:
+                                        <span class="badge bg-success">Acceptée</span>
+                                        break;
+                                    case RideShare.Models.BookingStatus.Declined:
+                                        <span class="badge bg-danger">Refusée</span>
+                                        break;
+                                    case RideShare.Models.BookingStatus.Cancelled:
+                                        <span class="badge bg-secondary">Annulée</span>
+                                        break;
+                                }
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <a asp-controller="Ride" asp-action="Details" asp-route-id="@booking.RideId" class="btn btn-outline-primary btn-sm mb-2">
+                                    <i class="bi bi-eye"></i> Détails
+                                </a>
+                                @if (booking.Status == RideShare.Models.BookingStatus.Pending || booking.Status == RideShare.Models.BookingStatus.Accepted)
+                                {
+                                    <form asp-action="Cancel" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@booking.Id" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Voulez-vous vraiment annuler cette réservation ?')">
+                                            <i class="bi bi-x-circle"></i> Annuler
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(booking.Message))
+                        {
+                            <div class="mt-3 pt-3 border-top">
+                                <p class="mb-0"><strong>Message:</strong> @booking.Message</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i> Vous n'avez aucune réservation pour le moment.
+        <div class="mt-3">
+            <a asp-controller="Ride" asp-action="Search" class="btn btn-primary">
+                <i class="bi bi-search"></i> Rechercher un trajet
+            </a>
+        </div>
+    </div>
+}

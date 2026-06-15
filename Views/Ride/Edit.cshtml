@@ -1,0 +1,120 @@
+@model RideShare.Models.RideViewModel
+@{
+    ViewData["Title"] = "Modifier le trajet";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square"></i> Modifier le trajet
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Origin" class="form-label"></label>
+                            <input asp-for="Origin" class="form-control" />
+                            <span asp-validation-for="Origin" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Destination" class="form-label"></label>
+                            <input asp-for="Destination" class="form-control" />
+                            <span asp-validation-for="Destination" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="OriginAddress" class="form-label"></label>
+                        <input asp-for="OriginAddress" class="form-control" />
+                        <span asp-validation-for="OriginAddress" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label asp-for="DestinationAddress" class="form-label"></label>
+                        <input asp-for="DestinationAddress" class="form-control" />
+                        <span asp-validation-for="DestinationAddress" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="DepartureTime" class="form-label"></label>
+                            <input asp-for="DepartureTime" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="DepartureTime" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ArrivalTime" class="form-label"></label>
+                            <input asp-for="ArrivalTime" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="ArrivalTime" class="text-danger"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="Price" type="number" step="0.01" class="form-control" />
+                                <span class="input-group-text">€</span>
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="TotalSeats" class="form-label"></label>
+                            <input asp-for="TotalSeats" type="number" min="1" max="8" class="form-control" />
+                            <span asp-validation-for="TotalSeats" class="text-danger"></span>
+                            <small class="text-muted">Places réservées: @(Model.TotalSeats - Model.SeatsAvailable)</small>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h5 class="mb-0">Préférences</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-2">
+                                        <input asp-for="InstantBooking" class="form-check-input" />
+                                        <label asp-for="InstantBooking" class="form-check-label"></label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input asp-for="SmokingAllowed" class="form-check-input" />
+                                        <label asp-for="SmokingAllowed" class="form-check-label"></label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mb-2">
+                                        <input asp-for="PetsAllowed" class="form-check-input" />
+                                        <label asp-for="PetsAllowed" class="form-check-label"></label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input asp-for="LuggageAllowed" class="form-check-input" />
+                                        <label asp-for="LuggageAllowed" class="form-check-label"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="MyRides" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-check-circle"></i> Enregistrer les modifications
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

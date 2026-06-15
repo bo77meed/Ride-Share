@@ -1,0 +1,146 @@
+@model RideShare.Models.Ride
+@{
+    ViewData["Title"] = "Détails du trajet";
+    var canBook = User.Identity.IsAuthenticated && Model.Driver.Id != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value && Model.SeatsAvailable > 0;
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-geo-alt"></i> @Model.Origin <i class="bi bi-arrow-right"></i> @Model.Destination
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Départ</h6>
+                        <p class="mb-1"><i class="bi bi-calendar"></i> @Model.DepartureTime.ToString("dd MMMM yyyy")</p>
+                        <p class="mb-1"><i class="bi bi-clock"></i> @Model.DepartureTime.ToString("HH:mm")</p>
+                        <p class="mb-0"><i class="bi bi-geo"></i> @Model.OriginAddress</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Arrivée</h6>
+                        <p class="mb-1"><i class="bi bi-calendar"></i> @Model.ArrivalTime.ToString("dd MMMM yyyy")</p>
+                        <p class="mb-1"><i class="bi bi-clock"></i> @Model.ArrivalTime.ToString("HH:mm")</p>
+                        <p class="mb-0"><i class="bi bi-geo"></i> @Model.DestinationAddress</p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="text-muted">Préférences</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (Model.InstantBooking)
+                        {
+                            <span class="badge bg-success"><i class="bi bi-lightning-fill"></i> Réservation instantanée</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning"><i class="bi bi-hourglass-split"></i> Confirmation requise</span>
+                        }
+                        <span class="badge @(Model.SmokingAllowed ? "bg-success" : "bg-danger")">
+                            <i class="bi bi-@(Model.SmokingAllowed ? "check" : "x")-circle"></i> Fumeurs
+                        </span>
+                        <span class="badge @(Model.PetsAllowed ? "bg-success" : "bg-danger")">
+                            <i class="bi bi-@(Model.PetsAllowed ? "check" : "x")-circle"></i> Animaux
+                        </span>
+                        <span class="badge @(Model.LuggageAllowed ? "bg-success" : "bg-danger")">
+                            <i class="bi bi-@(Model.LuggageAllowed ? "check" : "x")-circle"></i> Bagages
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <img src="@(string.IsNullOrEmpty(Model.Driver.Avatar) ? "/images/default-avatar.png" : Model.Driver.Avatar)" 
+                         alt="@Model.Driver.FullName" 
+                         class="rounded-circle me-3" 
+                         style="width: 60px; height: 60px; object-fit: cover;" />
+                    <div>
+                        <h5 class="mb-0">
+                            @Model.Driver.FullName
+                            @if (Model.Driver.IsVerified)
+                            {
+                                <i class="bi bi-patch-check-fill text-primary" title="Profil vérifié"></i>
+                            }
+                        </h5>
+                        <small class="text-muted">@Model.Driver.RidesGiven trajet(s) effectué(s)</small>
+                    </div>
+                </div>
+                
+                @if (!string.IsNullOrEmpty(Model.Driver.Bio))
+                {
+                    <p class="mb-3"><i class="bi bi-quote"></i> @Model.Driver.Bio</p>
+                }
+                
+                <hr />
+                
+                <div class="text-center mb-3">
+                    <h3 class="text-primary mb-0">@Model.Price.ToString("C")</h3>
+                    <small class="text-muted">par place</small>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span><i class="bi bi-people"></i> Places disponibles:</span>
+                        <strong>@Model.SeatsAvailable / @Model.TotalSeats</strong>
+                    </div>
+                </div>
+                
+                @if (canBook)
+                {
+                    <form asp-controller="Booking" asp-action="Create" method="post">
+                        <input type="hidden" name="RideId" value="@Model.Id" />
+                        
+                        <div class="mb-3">
+                            <label for="seats" class="form-label">Nombre de places</label>
+                            <input type="number" class="form-control" id="seats" name="Seats" min="1" max="@Model.SeatsAvailable" value="1" required />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="message" class="form-label">Message (optionnel)</label>
+                            <textarea class="form-control" id="message" name="Message" rows="3" placeholder="Présentez-vous au chauffeur..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-check-circle"></i> Réserver
+                        </button>
+                    </form>
+                }
+                else if (!User.Identity.IsAuthenticated)
+                {
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Connectez-vous pour réserver
+                    </a>
+                }
+                else if (Model.Driver.Id == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100 mb-2">
+                        <i class="bi bi-pencil"></i> Modifier
+                    </a>
+                    <a asp-action="Requests" asp-route-id="@Model.Id" class="btn btn-info w-100">
+                        <i class="bi bi-list"></i> Voir les demandes
+                    </a>
+                }
+                else if (Model.SeatsAvailable == 0)
+                {
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Complet
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a asp-action="Search" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la recherche
+    </a>
+</div>
